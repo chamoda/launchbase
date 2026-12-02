@@ -29,11 +29,11 @@ repos:
         files: ^api/
   - repo: local
     hooks:
-      - id: pyright
-        name: pyright (api)
+      - id: ty
+        name: ty (api)
         language: system
         files: ^api/
-        entry: bash -c 'cd api && uv run pyright'
+        entry: bash -c 'cd api && uv run ty check'
         pass_filenames: false
       - id: requirements
         name: export requirements (api)

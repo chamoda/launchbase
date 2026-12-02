@@ -28,7 +28,7 @@ class Base(AsyncAttrs, DeclarativeBase):
 
 
 @event.listens_for(Mapper, "mapper_configured")
-def _default_lazy_raise_on_sql(mapper, _):  # pyright: ignore[reportUnusedFunction]
+def _default_lazy_raise_on_sql(mapper, _):
     # Surface accidental lazy loads as a clear error instead of MissingGreenlet
     # in async contexts. Use selectin/joined eager loading or `awaitable_attrs`.
     for rel in mapper.relationships:
