@@ -11,6 +11,7 @@ import * as zod from "zod";
  * @summary User List
  */
 export const userListQueryLimitDefault = 50;
+export const userListQueryLimitMin = 1;
 export const userListQueryLimitMax = 100;
 
 export const userListQueryOffsetDefault = 0;
@@ -19,7 +20,7 @@ export const userListQueryOffsetMin = 0;
 export const UserListQueryParams = zod.object({
   limit: zod
     .int()
-    .min(1)
+    .min(userListQueryLimitMin)
     .max(userListQueryLimitMax)
     .default(userListQueryLimitDefault)
     .describe("Page size limit"),
@@ -33,8 +34,10 @@ export const UserListQueryParams = zod.object({
 /**
  * @summary User Create
  */
+export const userCreateBodyFirstNameMin = 1;
 export const userCreateBodyFirstNameMax = 100;
 
+export const userCreateBodyLastNameMin = 1;
 export const userCreateBodyLastNameMax = 100;
 
 export const userCreateBodyPasswordMin = 8;
@@ -43,8 +46,14 @@ export const userCreateBodyIsAdminDefault = false;
 export const userCreateBodyIsActiveDefault = true;
 
 export const UserCreateBody = zod.object({
-  first_name: zod.string().min(1).max(userCreateBodyFirstNameMax),
-  last_name: zod.string().min(1).max(userCreateBodyLastNameMax),
+  first_name: zod
+    .string()
+    .min(userCreateBodyFirstNameMin)
+    .max(userCreateBodyFirstNameMax),
+  last_name: zod
+    .string()
+    .min(userCreateBodyLastNameMin)
+    .max(userCreateBodyLastNameMax),
   email: zod.email(),
   password: zod.string().min(userCreateBodyPasswordMin),
   is_admin: zod.boolean().default(userCreateBodyIsAdminDefault),
@@ -58,16 +67,30 @@ export const UserUpdateParams = zod.object({
   user_id: zod.uuid(),
 });
 
+export const userUpdateBodyFirstNameOneMin = 1;
 export const userUpdateBodyFirstNameOneMax = 100;
 
+export const userUpdateBodyLastNameOneMin = 1;
 export const userUpdateBodyLastNameOneMax = 100;
 
 export const UserUpdateBody = zod.object({
   first_name: zod
-    .union([zod.string().min(1).max(userUpdateBodyFirstNameOneMax), zod.null()])
+    .union([
+      zod
+        .string()
+        .min(userUpdateBodyFirstNameOneMin)
+        .max(userUpdateBodyFirstNameOneMax),
+      zod.null(),
+    ])
     .optional(),
   last_name: zod
-    .union([zod.string().min(1).max(userUpdateBodyLastNameOneMax), zod.null()])
+    .union([
+      zod
+        .string()
+        .min(userUpdateBodyLastNameOneMin)
+        .max(userUpdateBodyLastNameOneMax),
+      zod.null(),
+    ])
     .optional(),
   email: zod.union([zod.email(), zod.null()]).optional(),
   is_admin: zod.union([zod.boolean(), zod.null()]).optional(),

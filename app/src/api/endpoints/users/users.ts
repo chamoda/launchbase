@@ -92,6 +92,7 @@ export type GetCurrentUserQueryResult = NonNullable<
 >;
 export type GetCurrentUserQueryError = ErrorType<unknown>;
 
+/** @summary Get Current User */
 export function useGetCurrentUser<
   TData = Awaited<ReturnType<typeof getCurrentUser>>,
   TError = ErrorType<unknown>,
@@ -114,6 +115,7 @@ export function useGetCurrentUser<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Get Current User */
 export function useGetCurrentUser<
   TData = Awaited<ReturnType<typeof getCurrentUser>>,
   TError = ErrorType<unknown>,
@@ -136,6 +138,7 @@ export function useGetCurrentUser<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Get Current User */
 export function useGetCurrentUser<
   TData = Awaited<ReturnType<typeof getCurrentUser>>,
   TError = ErrorType<unknown>,
@@ -150,10 +153,7 @@ export function useGetCurrentUser<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Get Current User
- */
-
+/** @summary Get Current User */
 export function useGetCurrentUser<
   TData = Awaited<ReturnType<typeof getCurrentUser>>,
   TError = ErrorType<unknown>,

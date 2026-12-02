@@ -36,6 +36,44 @@ import type { ErrorType, BodyType } from "../../../lib/api-client";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+const getHeaders = (
+  ...sources: (
+    | RequestInit["headers"]
+    | Record<
+        string,
+        string | number | boolean | bigint | readonly string[] | undefined
+      >
+  )[]
+) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries =
+      source instanceof Headers
+        ? source.entries()
+        : Symbol.iterator in source
+          ? Array.from(
+              source as Iterable<Iterable<string>>,
+              (entry) => Array.from(entry) as [string, string]
+            )
+          : Object.entries<
+              string | number | boolean | bigint | readonly string[] | undefined
+            >(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase()))
+        layer.push([name, typeof value === "object" ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<
+    RequestInit["headers"],
+    Record<string, unknown>
+  >;
+};
+
 const withQueryKey = <T extends object, K>(
   query: T,
   queryKey: K
@@ -108,6 +146,7 @@ export type GetCurrentInternalUserQueryResult = NonNullable<
 >;
 export type GetCurrentInternalUserQueryError = ErrorType<unknown>;
 
+/** @summary Get Current Internal User */
 export function useGetCurrentInternalUser<
   TData = Awaited<ReturnType<typeof getCurrentInternalUser>>,
   TError = ErrorType<unknown>,
@@ -134,6 +173,7 @@ export function useGetCurrentInternalUser<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Get Current Internal User */
 export function useGetCurrentInternalUser<
   TData = Awaited<ReturnType<typeof getCurrentInternalUser>>,
   TError = ErrorType<unknown>,
@@ -160,6 +200,7 @@ export function useGetCurrentInternalUser<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary Get Current Internal User */
 export function useGetCurrentInternalUser<
   TData = Awaited<ReturnType<typeof getCurrentInternalUser>>,
   TError = ErrorType<unknown>,
@@ -178,10 +219,7 @@ export function useGetCurrentInternalUser<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary Get Current Internal User
- */
-
+/** @summary Get Current Internal User */
 export function useGetCurrentInternalUser<
   TData = Awaited<ReturnType<typeof getCurrentInternalUser>>,
   TError = ErrorType<unknown>,
@@ -278,6 +316,7 @@ export type UserListQueryResult = NonNullable<
 >;
 export type UserListQueryError = ErrorType<HTTPValidationError>;
 
+/** @summary User List */
 export function useUserList<
   TData = Awaited<ReturnType<typeof userList>>,
   TError = ErrorType<HTTPValidationError>,
@@ -301,6 +340,7 @@ export function useUserList<
 ): DefinedUseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary User List */
 export function useUserList<
   TData = Awaited<ReturnType<typeof userList>>,
   TError = ErrorType<HTTPValidationError>,
@@ -324,6 +364,7 @@ export function useUserList<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
+/** @summary User List */
 export function useUserList<
   TData = Awaited<ReturnType<typeof userList>>,
   TError = ErrorType<HTTPValidationError>,
@@ -339,10 +380,7 @@ export function useUserList<
 ): UseQueryResult<TData, TError> & {
   queryKey: DataTag<QueryKey, TData, TError>;
 };
-/**
- * @summary User List
- */
-
+/** @summary User List */
 export function useUserList<
   TData = Awaited<ReturnType<typeof userList>>,
   TError = ErrorType<HTTPValidationError>,
@@ -379,34 +417,13 @@ export const userCreate = async (
   userCreateRequest: UserCreateRequest,
   options?: Parameters<typeof customInstance>[1]
 ): Promise<InternalUserResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return customInstance<InternalUserResponse>(getUserCreateUrl(), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers
+    ),
     body: JSON.stringify(userCreateRequest),
   });
 };
@@ -458,9 +475,7 @@ export type UserCreateMutationBody = BodyType<UserCreateRequest>;
 export type UserCreateMutationError = ErrorType<HTTPValidationError>;
 export type UserCreateMutationVariables = { data: BodyType<UserCreateRequest> };
 
-/**
- * @summary User Create
- */
+/** @summary User Create */
 export const useUserCreate = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
@@ -495,34 +510,13 @@ export const userUpdate = async (
   userUpdateRequest: UserUpdateRequest,
   options?: Parameters<typeof customInstance>[1]
 ): Promise<InternalUserResponse> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return customInstance<InternalUserResponse>(getUserUpdateUrl(userId), {
     ...options,
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers
+    ),
     body: JSON.stringify(userUpdateRequest),
   });
 };
@@ -577,9 +571,7 @@ export type UserUpdateMutationVariables = {
   data: BodyType<UserUpdateRequest>;
 };
 
-/**
- * @summary User Update
- */
+/** @summary User Update */
 export const useUserUpdate = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
@@ -666,9 +658,7 @@ export type UserDeleteMutationResult = NonNullable<
 export type UserDeleteMutationError = ErrorType<HTTPValidationError>;
 export type UserDeleteMutationVariables = { userId: string };
 
-/**
- * @summary User Delete
- */
+/** @summary User Delete */
 export const useUserDelete = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
@@ -703,34 +693,13 @@ export const userChangePassword = async (
   userChangePasswordRequest: UserChangePasswordRequest,
   options?: Parameters<typeof customInstance>[1]
 ): Promise<void> => {
-  const getHeaders = (
-    h?: NonNullable<RequestInit["headers"]>
-  ): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(
-          h as Iterable<Iterable<string>>,
-          (entry) => Array.from(entry) as [string, string]
-        )
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<
-      string | readonly string[] | undefined
-    >(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
   return customInstance<void>(getUserChangePasswordUrl(userId), {
     ...options,
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getHeaders(options?.headers),
-    },
+    headers: getHeaders(
+      { "Content-Type": "application/json" },
+      options?.headers
+    ),
     body: JSON.stringify(userChangePasswordRequest),
   });
 };
@@ -787,9 +756,7 @@ export type UserChangePasswordMutationVariables = {
   data: BodyType<UserChangePasswordRequest>;
 };
 
-/**
- * @summary User Change Password
- */
+/** @summary User Change Password */
 export const useUserChangePassword = <
   TError = ErrorType<HTTPValidationError>,
   TContext = unknown,
