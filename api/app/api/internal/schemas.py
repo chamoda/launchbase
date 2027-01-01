@@ -7,7 +7,7 @@ from app.schemas import DateTime, Model
 
 class AuthRequest(Model):
     email: EmailStr
-    password: str
+    password: str = Field(max_length=128)
 
 
 class AuthResponse(Model):
@@ -29,7 +29,7 @@ class UserCreateRequest(Model):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     email: EmailStr
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=128)
     is_admin: bool = False
     is_active: bool = True
 
@@ -43,4 +43,4 @@ class UserUpdateRequest(Model):
 
 
 class UserChangePasswordRequest(Model):
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=128)

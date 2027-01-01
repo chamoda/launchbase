@@ -64,5 +64,10 @@ async def auth(
 
 @router.post("/logout", tags=["auth"])
 async def logout(response: Response) -> MessageResponse:
-    response.delete_cookie(INTERNAL_COOKIE_NAME)
+    response.delete_cookie(
+        key=INTERNAL_COOKIE_NAME,
+        samesite="lax",
+        secure=settings.SECURE_COOKIE,
+        httponly=True,
+    )
     return MessageResponse(message="Successfully logged out")

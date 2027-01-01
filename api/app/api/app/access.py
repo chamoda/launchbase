@@ -44,6 +44,7 @@ def decode_access_token(access_token: str, audience: str) -> dict[str, Any]:
             settings.SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM],
             audience=audience,
+            options={"require": ["exp", "sub", "aud"]},
         )
     except jwt.PyJWTError as e:
         raise APIException(

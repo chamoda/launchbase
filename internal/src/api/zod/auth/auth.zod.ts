@@ -10,7 +10,9 @@ import * as zod from "zod";
 /**
  * @summary Auth
  */
+export const authBodyPasswordMax = 128;
+
 export const AuthBody = zod.object({
   email: zod.email(),
-  password: zod.string(),
+  password: zod.string().max(authBodyPasswordMax),
 });

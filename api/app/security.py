@@ -1,3 +1,5 @@
+import asyncio
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -26,6 +28,11 @@ def hash_password(password: str) -> str:
     return ph.hash(password)
 
 
+async def hash_password_async(password: str) -> str:
+    """Hash a password off the asyncio event loop."""
+    return await asyncio.to_thread(hash_password, password)
+
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash using Argon2."""
     try:
@@ -35,8 +42,21 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
+async def verify_password_async(plain_password: str, hashed_password: str) -> bool:
+    """Verify a password off the asyncio event loop."""
+    return await asyncio.to_thread(verify_password, plain_password, hashed_password)
+
+
 def generate_jwt_token(data: dict, audience: str) -> str:
     to_encode = data.copy()
-    expire = datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire, "aud": audience})
+    now = datetime.now(UTC)
+    expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update(
+        {
+            "iat": now,
+            "exp": expire,
+            "aud": audience,
+            "jti": str(uuid.uuid4()),
+        }
+    )
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)

@@ -41,6 +41,7 @@ export const userCreateBodyLastNameMin = 1;
 export const userCreateBodyLastNameMax = 100;
 
 export const userCreateBodyPasswordMin = 8;
+export const userCreateBodyPasswordMax = 128;
 
 export const userCreateBodyIsAdminDefault = false;
 export const userCreateBodyIsActiveDefault = true;
@@ -55,7 +56,10 @@ export const UserCreateBody = zod.object({
     .min(userCreateBodyLastNameMin)
     .max(userCreateBodyLastNameMax),
   email: zod.email(),
-  password: zod.string().min(userCreateBodyPasswordMin),
+  password: zod
+    .string()
+    .min(userCreateBodyPasswordMin)
+    .max(userCreateBodyPasswordMax),
   is_admin: zod.boolean().default(userCreateBodyIsAdminDefault),
   is_active: zod.boolean().default(userCreateBodyIsActiveDefault),
 });
@@ -112,7 +116,11 @@ export const UserChangePasswordParams = zod.object({
 });
 
 export const userChangePasswordBodyPasswordMin = 8;
+export const userChangePasswordBodyPasswordMax = 128;
 
 export const UserChangePasswordBody = zod.object({
-  password: zod.string().min(userChangePasswordBodyPasswordMin),
+  password: zod
+    .string()
+    .min(userChangePasswordBodyPasswordMin)
+    .max(userChangePasswordBodyPasswordMax),
 });
