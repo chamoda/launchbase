@@ -12,6 +12,7 @@ from app.api.internal.schemas import (
     UserUpdateRequest,
 )
 from app.database import DBSession
+from app.logging import logger
 from app.services.users import UserService
 
 router = APIRouter()
@@ -40,6 +41,13 @@ async def user_create(
 ) -> InternalUserResponse:
     user = await UserService(session).create_user(**data.model_dump())
     await session.commit()
+    logger.info(
+        "internal.user.create actor_id=%s target_user_id=%s is_admin=%s is_active=%s",
+        current_user.id,
+        user.id,
+        user.is_admin,
+        user.is_active,
+    )
     return InternalUserResponse.model_validate(user)
 
 
@@ -50,10 +58,17 @@ async def user_update(
     user_id: uuid.UUID,
     data: UserUpdateRequest,
 ) -> InternalUserResponse:
+    changes = data.model_dump(exclude_unset=True)
     user = await UserService(session).update_user(
-        user_id, data.model_dump(exclude_unset=True), actor_id=current_user.id
+        user_id, changes, actor_id=current_user.id
     )
     await session.commit()
+    logger.info(
+        "internal.user.update actor_id=%s target_user_id=%s fields=%s",
+        current_user.id,
+        user.id,
+        sorted(changes.keys()),
+    )
     return InternalUserResponse.model_validate(user)
 
 
@@ -70,6 +85,11 @@ async def user_change_password(
 ) -> None:
     await UserService(session).change_password(user_id, data.password)
     await session.commit()
+    logger.info(
+        "internal.user.change_password actor_id=%s target_user_id=%s",
+        current_user.id,
+        user_id,
+    )
 
 
 @router.delete(
@@ -82,3 +102,8 @@ async def user_delete(
 ) -> None:
     await UserService(session).delete_user(user_id, actor_id=current_user.id)
     await session.commit()
+    logger.info(
+        "internal.user.delete actor_id=%s target_user_id=%s",
+        current_user.id,
+        user_id,
+    )
