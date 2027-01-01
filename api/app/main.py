@@ -34,6 +34,16 @@ app = FastAPI(
     redoc_url=redoc_url,
 )
 
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
+
 app_api = FastAPI(
     contact={"name": "Chamoda Pandithage", "email": "chamoda@xaventra.com"},
     description="App api endpoints",

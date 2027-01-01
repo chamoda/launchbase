@@ -16,6 +16,8 @@ async_engine = create_async_engine(
     settings.SQLALCHEMY_DATABASE_URI,
     echo=settings.SQLALCHEMY_ECHO,
     pool_pre_ping=True,
+    pool_recycle=300,
+    connect_args={"command_timeout": 30},
 )
 
 AsyncSessionLocal = async_sessionmaker(

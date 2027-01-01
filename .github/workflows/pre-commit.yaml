@@ -21,7 +21,7 @@ jobs:
         working-directory: api
 
       - name: Install api dependencies
-        run: uv sync
+        run: uv sync --frozen
         working-directory: api
 
       - name: Setup Node.js
