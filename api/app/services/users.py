@@ -10,7 +10,11 @@ from app.exceptions import (
     ValidationException,
 )
 from app.models import User
-from app.security import DUMMY_PASSWORD_HASH, hash_password, verify_password
+from app.security import (
+    DUMMY_PASSWORD_HASH,
+    hash_password_async,
+    verify_password_async,
+)
 
 
 class UserService:
@@ -50,9 +54,12 @@ class UserService:
             select(User).where(User.email == email.lower())
         )
         if user is None or user.password is None:
-            verify_password(password, DUMMY_PASSWORD_HASH)
+            await verify_password_async(password, DUMMY_PASSWORD_HASH)
             return None
-        if not verify_password(password, user.password) or not user.is_active:
+        if (
+            not await verify_password_async(password, user.password)
+            or not user.is_active
+        ):
             return None
         return user
 
@@ -74,7 +81,7 @@ class UserService:
             first_name=first_name,
             last_name=last_name,
             email=email,
-            password=hash_password(password) if password else None,
+            password=await hash_password_async(password) if password else None,
             is_admin=is_admin,
             is_active=is_active,
         )
@@ -130,7 +137,7 @@ class UserService:
         signed out.
         """
         user = await self.get_user(user_id)
-        user.password = hash_password(password)
+        user.password = await hash_password_async(password)
         user.token_version += 1
         await self.session.flush()
         return user

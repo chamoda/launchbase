@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from pydantic import UUID4, EmailStr
+from pydantic import UUID4, EmailStr, Field
 
 from app.schemas import DateTime, Model
 
 
 class AuthRequest(Model):
     email: EmailStr
-    password: str
+    password: str = Field(max_length=128)
 
 
 class AuthResponse(Model):

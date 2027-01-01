@@ -7,6 +7,9 @@
  */
 
 export interface UserChangePasswordRequest {
-  /** @minLength 8 */
+  /**
+   * @minLength 8
+   * @maxLength 128
+   */
   password: string;
 }

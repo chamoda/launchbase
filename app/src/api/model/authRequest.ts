@@ -8,5 +8,6 @@
 
 export interface AuthRequest {
   email: string;
+  /** @maxLength 128 */
   password: string;
 }

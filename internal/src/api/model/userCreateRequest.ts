@@ -18,7 +18,10 @@ export interface UserCreateRequest {
    */
   last_name: string;
   email: string;
-  /** @minLength 8 */
+  /**
+   * @minLength 8
+   * @maxLength 128
+   */
   password: string;
   is_admin?: boolean;
   is_active?: boolean;
