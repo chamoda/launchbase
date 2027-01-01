@@ -1,11 +1,14 @@
 import { useEffect } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useUserChangePassword } from "@/api/endpoints/users/users";
 import type { InternalUserResponse } from "@/api/model";
 import { userChangePasswordBodyPasswordMin } from "@/api/zod/users/users.zod";
+import { useCurrentUser } from "@/contexts/user-context";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +51,11 @@ export function ChangePasswordDialog({
   open,
   onOpenChange,
 }: ChangePasswordDialogProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const currentUser = useCurrentUser();
+  const isSelf = currentUser?.id === user?.id;
+
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { password: "" },
@@ -63,8 +71,16 @@ export function ChangePasswordDialog({
   const mutation = useUserChangePassword({
     mutation: {
       onSuccess: () => {
-        toast.success("Password changed");
         onOpenChange(false);
+        if (isSelf) {
+          // Changing your own password bumps token_version and revokes this
+          // session on the server, so redirect cleanly to sign in again.
+          queryClient.clear();
+          toast.success("Password changed — please sign in again");
+          navigate({ to: "/login", replace: true });
+          return;
+        }
+        toast.success("Password changed");
       },
       onError: (error) =>
         toast.error(getApiErrorMessage(error, "Failed to change password")),

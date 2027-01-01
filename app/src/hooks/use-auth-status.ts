@@ -1,6 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
 import { useUser } from "@/contexts/user-context";
-import { PUBLIC_ROUTES } from "@/lib/routes";
+import { isPublicRoute } from "@/lib/routes";
 
 // Single source of truth for auth status across all components.
 export function useAuthStatus() {
@@ -9,7 +9,7 @@ export function useAuthStatus() {
 
   // Route-based authentication: routes under _main require auth, public
   // ones (PUBLIC_ROUTES) don't.
-  const isMetaRoute = PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
+  const isMetaRoute = isPublicRoute(pathname);
   const isMainRoute = !isMetaRoute;
 
   const shouldShowLoader = isMainRoute && (isLoading || !isAuthenticated);

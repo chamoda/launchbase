@@ -66,7 +66,7 @@ function UsersPage() {
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
-  const showingFrom = total === 0 ? 0 : offset + 1;
+  const showingFrom = total === 0 || items.length === 0 ? 0 : offset + 1;
   const showingTo = offset + items.length;
   const canPrev = page > 0;
   const canNext = showingTo < total;
@@ -264,6 +264,11 @@ function UsersPage() {
         onOpenChange={(open) => {
           if (!open) {
             setDeleteUser(null);
+          }
+        }}
+        onDeleted={() => {
+          if (items.length <= 1 && page > 0) {
+            setPage((p) => Math.max(0, p - 1));
           }
         }}
       />

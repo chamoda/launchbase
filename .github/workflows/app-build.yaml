@@ -1,22 +1,30 @@
-name: App Build
+name: Frontend Builds
 
 on:
   pull_request:
     paths:
       - "app/**"
+      - "internal/**"
+      - "site/**"
       - ".github/workflows/app-build.yaml"
   push:
     branches: [main]
     paths:
       - "app/**"
+      - "internal/**"
+      - "site/**"
       - ".github/workflows/app-build.yaml"
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [app, internal, site]
     defaults:
       run:
-        working-directory: app
+        working-directory: ${{ matrix.target }}
 
     steps:
       - uses: actions/checkout@v4
@@ -24,20 +32,20 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version-file: app/.nvmrc
+          node-version-file: ${{ matrix.target }}/.nvmrc
           cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: ${{ matrix.target }}/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
       - name: Build project
-        # VITE_API_URL comes from the committed .env.production.
+        # VITE_API_URL comes from the committed .env.production (where used).
         run: npm run build
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: build-output
-          path: app/dist/client/
+          name: build-output-${{ matrix.target }}
+          path: ${{ matrix.target }}/dist/client/
           retention-days: 7
