@@ -2,6 +2,7 @@ import uuid
 from typing import Any
 
 from sqlalchemy import Select, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.exceptions import (
@@ -11,6 +12,18 @@ from app.exceptions import (
 )
 from app.models import User
 from app.security import DUMMY_PASSWORD_HASH, hash_password, verify_password
+
+ALLOWED_UPDATE_FIELDS = frozenset(
+    {"first_name", "last_name", "email", "is_admin", "is_active"}
+)
+
+
+def _is_email_unique_violation(exc: IntegrityError) -> bool:
+    orig = exc.orig
+    sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    details = str(orig).lower()
+    is_unique = sqlstate == "23505" or "unique" in details
+    return is_unique and "email" in details
 
 
 class UserService:
@@ -79,7 +92,14 @@ class UserService:
             is_active=is_active,
         )
         self.session.add(user)
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            if _is_email_unique_violation(exc):
+                raise ConflictException(
+                    f"User with email '{email}' already exists.", field="email"
+                ) from exc
+            raise
         return user
 
     async def update_user(
@@ -91,36 +111,49 @@ class UserService:
     ) -> User:
         """Apply a partial (PATCH) update to a user.
 
-        Only keys present in `changes` are touched. A null for any column is
-        treated as "leave unchanged" so a non-nullable field is never blanked.
-        Password is intentionally not updatable here — use `change_password`.
-        `actor_id` is the acting admin; they can't revoke their own admin
-        access or deactivate themselves, so an admin always remains.
+        Only allowlisted keys present in `changes` are touched. A null for any
+        column is treated as "leave unchanged" so a non-nullable field is never
+        blanked. Password is intentionally not updatable here — use
+        `change_password`. `actor_id` is the acting admin; they can't revoke
+        their own admin access or deactivate themselves, so an admin always
+        remains.
         """
-        changes.pop("password", None)
+        allowed_changes = {
+            field: value
+            for field, value in changes.items()
+            if field in ALLOWED_UPDATE_FIELDS
+        }
         user = await self.get_user(user_id)
 
         if user.id == actor_id:
-            if changes.get("is_admin") is False:
+            if allowed_changes.get("is_admin") is False:
                 raise ValidationException(
                     "You can't remove your own admin access.", field="is_admin"
                 )
-            if changes.get("is_active") is False:
+            if allowed_changes.get("is_active") is False:
                 raise ValidationException(
                     "You can't deactivate your own account.", field="is_active"
                 )
 
-        if changes.get("email") is not None:
-            email = changes["email"].lower()
-            changes["email"] = email
-            if email != user.email:
-                await self._ensure_email_available(email, exclude_id=user.id)
+        new_email: str | None = None
+        if allowed_changes.get("email") is not None:
+            new_email = allowed_changes["email"].lower()
+            allowed_changes["email"] = new_email
+            if new_email != user.email:
+                await self._ensure_email_available(new_email, exclude_id=user.id)
 
-        for field, value in changes.items():
+        for field, value in allowed_changes.items():
             if value is not None:
                 setattr(user, field, value)
 
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            if new_email is not None and _is_email_unique_violation(exc):
+                raise ConflictException(
+                    f"User with email '{new_email}' already exists.", field="email"
+                ) from exc
+            raise
         return user
 
     async def change_password(self, user_id: uuid.UUID, password: str) -> User:

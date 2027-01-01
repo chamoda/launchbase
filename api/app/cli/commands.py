@@ -4,13 +4,12 @@ import secrets
 from functools import partial, wraps
 
 from pydantic import ValidationError
-from sqlalchemy import select
 from typer import BadParameter, Option, Typer
 
 from app.cli.schemas import UserCreate
 from app.database import AsyncSessionLocal, async_engine
-from app.models import User
-from app.security import hash_password
+from app.exceptions import ConflictException
+from app.services.users import UserService
 
 
 class AsyncTyper(Typer):
@@ -20,16 +19,15 @@ class AsyncTyper(Typer):
 
             @wraps(f)
             def runner(*args, **kwargs):
-                # Close the shared session and dispose the engine's pool inside
-                # the same event loop asyncio.run creates, so pooled asyncpg
-                # connections are returned before the loop's greenlet is
-                # finalized (otherwise the GC terminates them post-loop and
-                # SQLAlchemy warns about non-checked-in connections).
+                # Dispose the engine's pool inside the same event loop
+                # asyncio.run creates, so pooled asyncpg connections are
+                # returned before the loop's greenlet is finalized (otherwise
+                # the GC terminates them post-loop and SQLAlchemy warns about
+                # non-checked-in connections).
                 async def main():
                     try:
                         return await f(*args, **kwargs)
                     finally:
-                        await session.close()
                         await async_engine.dispose()
 
                 return asyncio.run(main())
@@ -48,14 +46,13 @@ class AsyncTyper(Typer):
         return partial(self.maybe_run_async, decorator)
 
 
-session = AsyncSessionLocal()
 cli = AsyncTyper()
 
 
 @cli.callback()
 def main():
     """Launchbase management CLI."""
-    # Present so Typer always runs in subcommand mode (`manage.py user-create`),
+    # Present so Typer always runs in subcommand mode (`manage.py create-user`),
     # even while there is only a single command registered.
 
 
@@ -72,31 +69,33 @@ async def create_user(
     The login password is generated unless provided with --password.
     Pass --admin to grant admin privileges.
     """
+    generated = password is None
+    raw_password = secrets.token_urlsafe(12) if generated else password
+
     try:
-        data = UserCreate(first_name=first_name, last_name=last_name, email=email)
+        data = UserCreate(
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            password=raw_password,
+        )
     except ValidationError as e:
         raise BadParameter("; ".join(err["msg"] for err in e.errors()))
 
-    existing = (
-        (await session.execute(select(User).where(User.email == data.email)))
-        .scalars()
-        .first()
-    )
-    if existing:
-        raise BadParameter(f"User with email '{data.email}' already exists.")
+    async with AsyncSessionLocal() as session:
+        try:
+            user = await UserService(session).create_user(
+                first_name=data.first_name,
+                last_name=data.last_name,
+                email=data.email,
+                password=data.password,
+                is_admin=admin,
+                is_active=True,
+            )
+            await session.commit()
+        except ConflictException as e:
+            raise BadParameter(e.message)
 
-    generated = password is None
-    if generated:
-        password = secrets.token_urlsafe(12)
-
-    user = User(
-        **data.model_dump(),
-        password=hash_password(password),
-        is_active=True,
-        is_admin=admin,
-    )
-    session.add(user)
-    await session.commit()
     print(f"{'Admin' if admin else 'User'} created: ", user.id)
     if generated:
-        print("Generated password: ", password)
+        print("Generated password: ", data.password)
