@@ -18,12 +18,14 @@ interface DeleteUserDialogProps {
   user: InternalUserResponse | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onDeleted?: () => void;
 }
 
 export function DeleteUserDialog({
   user,
   open,
   onOpenChange,
+  onDeleted,
 }: DeleteUserDialogProps) {
   const queryClient = useQueryClient();
 
@@ -31,6 +33,7 @@ export function DeleteUserDialog({
     mutation: {
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: ["/users"] });
+        onDeleted?.();
         toast.success("User deleted");
         onOpenChange(false);
       },

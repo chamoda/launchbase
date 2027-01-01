@@ -4,7 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useUserCreate, useUserUpdate } from "@/api/endpoints/users/users";
+import {
+  getGetCurrentInternalUserQueryKey,
+  useUserCreate,
+  useUserUpdate,
+} from "@/api/endpoints/users/users";
 import type { InternalUserResponse } from "@/api/model";
 import {
   userCreateBodyFirstNameMax,
@@ -126,8 +130,14 @@ export function UserFormDialog({
     }
   }, [open, isEdit, user, form]);
 
-  const invalidateUsers = () =>
-    queryClient.invalidateQueries({ queryKey: ["/users"] });
+  const invalidateUsers = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["/users"] });
+    if (isSelf) {
+      await queryClient.invalidateQueries({
+        queryKey: getGetCurrentInternalUserQueryKey(),
+      });
+    }
+  };
 
   // Attach field-specific errors (e.g. a duplicate-email 409) inline next to
   // the input; surface anything left over as a toast. Password isn't a field

@@ -76,6 +76,11 @@ async def test_engine(postgres_container):
 
     yield engine
 
+    # Clear rows between tests so state never leaks across the session-scoped DB.
+    async with engine.begin() as conn:
+        for table in reversed(Base.metadata.sorted_tables):
+            await conn.execute(table.delete())
+
     # Graceful engine disposal with error handling
     try:
         # Use a shorter timeout and handle cleanup gracefully
@@ -102,10 +107,13 @@ async def async_client(test_engine, session_factory):
         async with session_factory() as session:
             yield session
 
-    # Override the database dependency
+    # Override the database dependency on root and mounted sub-apps
+    # (mounted FastAPI sub-apps do not inherit parent dependency_overrides).
     from app.main import app as fastapi_app
+    from app.main import app_api, internal_api
 
-    fastapi_app.dependency_overrides[get_db] = get_test_db
+    for sub_app in (fastapi_app, app_api, internal_api):
+        sub_app.dependency_overrides[get_db] = get_test_db
 
     # Also override the database engine at the module level to prevent conflicts
     import app.database
@@ -122,7 +130,8 @@ async def async_client(test_engine, session_factory):
         yield ac
 
     # Cleanup - ensure proper order and error handling
-    fastapi_app.dependency_overrides.clear()
+    for sub_app in (fastapi_app, app_api, internal_api):
+        sub_app.dependency_overrides.clear()
 
     # Restore original database setup
     app.database.async_engine = original_engine

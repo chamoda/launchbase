@@ -1,7 +1,8 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useGetCurrentInternalUser } from "@/api/endpoints/users/users";
-import { PUBLIC_ROUTES } from "@/lib/routes";
+import { ApiError } from "@/lib/api-client";
+import { isPublicRoute } from "@/lib/routes";
 
 // Resolves the current session from GET /users/self (authenticated via the
 // httponly internal_access_token cookie) and redirects to /login when a
@@ -26,14 +27,14 @@ export function useAuth() {
 
   useEffect(() => {
     if (!queryLoading) {
-      if (error) {
+      const isAuthError =
+        error instanceof ApiError &&
+        (error.status === 401 || error.status === 403);
+
+      if (isAuthError) {
         // Only redirect to login from protected routes; public routes such
         // as /login must render without a session.
-        const isMetaRoute = PUBLIC_ROUTES.some((route) =>
-          pathname.startsWith(route)
-        );
-
-        if (!isMetaRoute) {
+        if (!isPublicRoute(pathname)) {
           navigate({ to: "/login", replace: true });
           return undefined;
         }
